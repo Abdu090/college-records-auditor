@@ -105,6 +105,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,.upload:focus-with
 .tile .sub{font-size:12.5px;color:var(--ink-2)}
 .tile.good .val{color:var(--good)} .tile.empty .val{color:var(--empty)} .tile.bad .val{color:var(--bad)} .tile.brand .val{color:var(--brand)}
 
+.req-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px}
+.req-opt{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
 .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
 .filters .f{display:flex;flex-direction:column;gap:4px;flex:1 1 150px;min-width:0}
 .filters .f.grow{flex:2 1 220px}
@@ -248,9 +250,14 @@ const CHECKLIST = {
 };
 const IDS = Object.keys(CHECKLIST).map(Number);
 // "custom" mode: these items are optional. "all" mode: every item is required.
-const OPTIONAL_CUSTOM = new Set([8, 11]);
-let reqMode = "custom";
-const isOpt = i => reqMode === "custom" && OPTIONAL_CUSTOM.has(i);
+const OPT_KEY = "optionalItems";
+const DEFAULT_OPTIONAL = [8, 11];
+let optSet = (() => {
+  try { const v = JSON.parse(localStorage.getItem(OPT_KEY)); if(Array.isArray(v)) return new Set(v.filter(i => IDS.includes(i))); } catch(e) {}
+  return new Set(DEFAULT_OPTIONAL);
+})();
+let reqPanel = false;
+const isOpt = i => optSet.has(i);
 const reqIds = () => IDS.filter(i => !isOpt(i));
 
 const GUIDE = {
@@ -308,7 +315,7 @@ ar:{
   stAvail:"متوفر", stShared:"متوفر (ملف مشترك)", stEmpty:"فارغ – قالب لم يُملأ", stMissing:"ناقص",
   emptyFolder:"مجلد فارغ", allGood:"كل البنود متوفرة",
   nA:n=>`${n} متوفر`, nE:n=>`${n} فارغ`, nM:n=>`${n} ناقص`,
-  optional:"اختياري", reqToAll:"اعتبر كل المتطلبات إجبارية", reqToCustom:"فعّل البنود الاختيارية (السمنار، اتفاقية الأتعاب)", owner:"المسؤول", todo:"المطلوب", tpl:"القالب", noTpl:"لا يوجد قالب جاهز",
+  optional:"اختياري", reqPick:"حدّد المتطلبات الاختيارية", reqPickD:"علّم المتطلب لو هو اختياري: ما بيتحسبش ناقص ولا بيدخل في النسبة.", owner:"المسؤول", todo:"المطلوب", tpl:"القالب", noTpl:"لا يوجد قالب جاهز",
   uncl:"ملفات غير مصنّفة (لم تطابق أي بند، راجعها يدويًا):", sharedNote:"ملف من مستوى الدفعة/السمستر يُحتسب لكل مقرراتها",
   aiOne:"تدقيق بالذكاء الاصطناعي", aiAll:"دقّق كل ملفات المقرر", aiRun:"جارٍ التدقيق…",
   aiYes:c=>`المحتوى يطابق البند (${c})`, aiNo:"المحتوى لا يبدو مطابقًا", aiErr:"تعذّر التدقيق: ",
@@ -367,7 +374,7 @@ en:{
   stAvail:"Available", stShared:"Available (shared file)", stEmpty:"Empty – unfilled template", stMissing:"Missing",
   emptyFolder:"Empty folder", allGood:"All items available",
   nA:n=>`${n} available`, nE:n=>`${n} empty`, nM:n=>`${n} missing`,
-  optional:"optional", reqToAll:"Make all items required", reqToCustom:"Restore optional items (seminar, payment)", owner:"Owner", todo:"To do", tpl:"Template", noTpl:"No ready template",
+  optional:"optional", reqPick:"Choose optional items", reqPickD:"Tick an item to make it optional: it is not counted as missing or in the percentage.", owner:"Owner", todo:"To do", tpl:"Template", noTpl:"No ready template",
   uncl:"Unclassified files (matched no item, check manually):", sharedNote:"A batch/semester-level file counts for all its courses",
   aiOne:"AI check", aiAll:"AI-check all files in this course", aiRun:"Checking…",
   aiYes:c=>`Content matches the item (${c})`, aiNo:"Content does not look like a match", aiErr:"Check failed: ",
@@ -704,13 +711,20 @@ function renderResults(){
       <div class="f"><label for="f-sem">${esc(t("fSem"))}</label><select id="f-sem">${opts(uniq("sem"),filt.sem)}</select></div>
       <div class="f"><label for="f-track">${esc(t("fTrack"))}</label><select id="f-track">${opts(uniq("track"),filt.track)}</select></div>
       <div class="f grow"><label for="f-q">${esc(t("fSearch"))}</label><input type="search" id="f-q" value="${esc(filt.q)}"></div>
-      <div class="f"><label>&nbsp;</label><button class="btn-2" id="req-mode" type="button">${esc(reqMode==="custom"?t("reqToAll"):t("reqToCustom"))}</button></div>
+      <div class="f"><label>&nbsp;</label><button class="btn-2" id="req-mode" type="button" aria-expanded="${reqPanel}">${esc(t("reqPick"))}</button></div>
     </div></div>
+    ${reqPanel?`<div class="card block"><p class="desc">${esc(t("reqPickD"))}</p><div class="req-grid">${IDS.map(i=>`<label class="req-opt"><input type="checkbox" data-req="${i}" ${isOpt(i)?"checked":""}> <bdi>${i}. ${esc(itemName(i))}</bdi></label>`).join("")}</div></div>`:""}
     <div id="res-body"></div>`;
   const cd = $("clear-demo"); if(cd) cd.addEventListener("click", ()=>{ report=null; pending=null; renderScan(); });
   ["batch","sem","track"].forEach(k=> $("f-"+k).addEventListener("change", e=>{ filt[k]=e.target.value; renderBody(); }));
   $("f-q").addEventListener("input", e=>{ filt.q=e.target.value; renderBody(); });
-  $("req-mode").addEventListener("click", ()=>{ reqMode = reqMode==="custom" ? "all" : "custom"; renderResults(); });
+  $("req-mode").addEventListener("click", ()=>{ reqPanel = !reqPanel; renderResults(); });
+  document.querySelectorAll("[data-req]").forEach(cb=>cb.addEventListener("change", e=>{
+    const i = Number(e.target.dataset.req);
+    if(e.target.checked) optSet.add(i); else optSet.delete(i);
+    try{ localStorage.setItem(OPT_KEY, JSON.stringify([...optSet])); }catch(err){}
+    renderResults();
+  }));
   renderBody();
 }
 
