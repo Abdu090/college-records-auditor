@@ -236,17 +236,22 @@ const CHECKLIST = {
   5:{en:"Time Table", ar:"الجدول الزمني"},
   6:{en:"Students Coordinator's Contact", ar:"بيانات منسق الطلاب"},
   7:{en:"Lessons' Plans", ar:"خطط الدروس"},
-  8:{en:"Seminar Evaluation Form", ar:"نموذج تقييم السمنار", optional:true},
+  8:{en:"Seminar Evaluation Form", ar:"نموذج تقييم السمنار"},
   9:{en:"Formative Assessment Forms", ar:"نماذج التقويم المستمر"},
   10:{en:"Instructor Log Sheet", ar:"سجل المحاضر"},
   11:{en:"Payment Agreement", ar:"اتفاقية الأتعاب"},
   12:{en:"Students' Attendance Form", ar:"كشف حضور الطلاب"},
   13:{en:"Course Evaluation Report", ar:"تقرير تقييم المقرر"},
-  14:{en:"Course Post-Assessment Moderation Report", ar:"تقرير مراجعة التقويم", optional:true},
+  14:{en:"Course Post-Assessment Moderation Report", ar:"تقرير مراجعة التقويم"},
   15:{en:"Students Results", ar:"نتائج الطلاب"},
   16:{en:"Course Final Report", ar:"التقرير النهائي للمقرر"}
 };
 const IDS = Object.keys(CHECKLIST).map(Number);
+// "custom" mode: these items are optional. "all" mode: every item is required.
+const OPTIONAL_CUSTOM = new Set([8, 11]);
+let reqMode = "custom";
+const isOpt = i => reqMode === "custom" && OPTIONAL_CUSTOM.has(i);
+const reqIds = () => IDS.filter(i => !isOpt(i));
 
 const GUIDE = {
   1:{owner:{ar:"الشؤون العلمية",en:"Academic Affairs"},do:{ar:"أرفق التقويم الأكاديمي المعتمد للفصل.",en:"Attach the approved academic calendar for the semester."},tpl:"ACF.doc"},
@@ -262,7 +267,7 @@ const GUIDE = {
   11:{owner:{ar:"الشؤون المالية",en:"Finance Office"},do:{ar:"أرفق اتفاقية الأتعاب الموقّعة مع الأستاذ.",en:"Attach the signed payment agreement with the instructor."},tpl:"Payment Agreement.doc"},
   12:{owner:{ar:"أستاذ المقرر",en:"Course Instructor"},do:{ar:"أرفق كشوف حضور الطلاب.",en:"Attach the students' attendance sheets."},tpl:"Lecture Attendence FORM.doc"},
   13:{owner:{ar:"منسق المقرر",en:"Course Coordinator"},do:{ar:"أعدّ تقرير تقييم المقرر من استبيان الطلاب.",en:"Prepare the course evaluation report from the student survey."},tpl:null},
-  14:{owner:{ar:"لجنة الامتحانات",en:"Exams Committee"},do:{ar:"أعدّ تقرير المراجعة بعد التصحيح (بند اختياري).",en:"Prepare the post-marking moderation report (optional item)."},tpl:"Assessment moderation report.docx"},
+  14:{owner:{ar:"لجنة الامتحانات",en:"Exams Committee"},do:{ar:"أعدّ تقرير المراجعة بعد التصحيح.",en:"Prepare the post-marking moderation report."},tpl:"Assessment moderation report.docx"},
   15:{owner:{ar:"لجنة الامتحانات / المسجّل",en:"Exams Committee / Registrar"},do:{ar:"أرفق كشف النتائج المعتمد.",en:"Attach the approved results sheet."},tpl:null},
   16:{owner:{ar:"منسق المقرر",en:"Course Coordinator"},do:{ar:"أعدّ التقرير الختامي للمقرر.",en:"Prepare the course final report."},tpl:"Course  Final Report.doc"}
 };
@@ -289,7 +294,7 @@ ar:{
   noUnits:"لم نجد مقررات. تأكد أن الملفات داخل مجلدات فرعية للمقررات.",
   demoBanner:"تعرض الصفحة بيانات تجريبية بأسماء ملفات وهمية، وليست سجلات حقيقية.", clearDemo:"مسح العيّنة",
   tCourses:"المقررات", tCoursesSub:"ضمن الفلتر الحالي",
-  tAvg:"متوسط الاكتمال", tAvgSub:"من 16 بندًا",
+  tAvg:"متوسط الاكتمال", tAvgSub:"من البنود المطلوبة",
   tAvail:"بنود متوفرة", tEmpty:"بنود فارغة", tEmptySub:"قوالب لم تُملأ",
   tMissing:"بنود ناقصة", tUncl:"ملفات غير مصنّفة", tUnclSub:"تحتاج مراجعة يدوية",
   fBatch:"الدفعة", fSem:"السمستر", fTrack:"المسار", fSearch:"بحث عن مقرر", all:"الكل", unknown:"غير محدد",
@@ -303,7 +308,7 @@ ar:{
   stAvail:"متوفر", stShared:"متوفر (ملف مشترك)", stEmpty:"فارغ – قالب لم يُملأ", stMissing:"ناقص",
   emptyFolder:"مجلد فارغ", allGood:"كل البنود متوفرة",
   nA:n=>`${n} متوفر`, nE:n=>`${n} فارغ`, nM:n=>`${n} ناقص`,
-  optional:"اختياري", owner:"المسؤول", todo:"المطلوب", tpl:"القالب", noTpl:"لا يوجد قالب جاهز",
+  optional:"اختياري", reqToAll:"اعتبر كل المتطلبات إجبارية", reqToCustom:"فعّل البنود الاختيارية (السمنار، اتفاقية الأتعاب)", owner:"المسؤول", todo:"المطلوب", tpl:"القالب", noTpl:"لا يوجد قالب جاهز",
   uncl:"ملفات غير مصنّفة (لم تطابق أي بند، راجعها يدويًا):", sharedNote:"ملف من مستوى الدفعة/السمستر يُحتسب لكل مقرراتها",
   aiOne:"تدقيق بالذكاء الاصطناعي", aiAll:"دقّق كل ملفات المقرر", aiRun:"جارٍ التدقيق…",
   aiYes:c=>`المحتوى يطابق البند (${c})`, aiNo:"المحتوى لا يبدو مطابقًا", aiErr:"تعذّر التدقيق: ",
@@ -348,7 +353,7 @@ en:{
   noUnits:"No courses found. Make sure files sit inside course sub-folders.",
   demoBanner:"Showing sample data with made-up file names, not real records.", clearDemo:"Clear sample",
   tCourses:"Courses", tCoursesSub:"in the current filter",
-  tAvg:"Average completion", tAvgSub:"of 16 items",
+  tAvg:"Average completion", tAvgSub:"of required items",
   tAvail:"Items available", tEmpty:"Items empty", tEmptySub:"unfilled templates",
   tMissing:"Items missing", tUncl:"Unclassified files", tUnclSub:"need a manual look",
   fBatch:"Batch", fSem:"Semester", fTrack:"Track", fSearch:"Search courses", all:"All", unknown:"Unspecified",
@@ -362,7 +367,7 @@ en:{
   stAvail:"Available", stShared:"Available (shared file)", stEmpty:"Empty – unfilled template", stMissing:"Missing",
   emptyFolder:"Empty folder", allGood:"All items available",
   nA:n=>`${n} available`, nE:n=>`${n} empty`, nM:n=>`${n} missing`,
-  optional:"optional", owner:"Owner", todo:"To do", tpl:"Template", noTpl:"No ready template",
+  optional:"optional", reqToAll:"Make all items required", reqToCustom:"Restore optional items (seminar, payment)", owner:"Owner", todo:"To do", tpl:"Template", noTpl:"No ready template",
   uncl:"Unclassified files (matched no item, check manually):", sharedNote:"A batch/semester-level file counts for all its courses",
   aiOne:"AI check", aiAll:"AI-check all files in this course", aiRun:"Checking…",
   aiYes:c=>`Content matches the item (${c})`, aiNo:"Content does not look like a match", aiErr:"Check failed: ",
@@ -529,12 +534,9 @@ function buildReport(files, extraDirs){
       });
     });
     const c = ctxOf(parts);
-    const nA = IDS.filter(i=>items[i].status==="available").length;
-    const nE = IDS.filter(i=>items[i].status==="empty").length;
     return { dir, course:parts[parts.length-1], path:parts.slice(0,-1).join(" / "),
       batch:c.batch, sem:c.sem, track:c.track, items,
-      other: own.filter(f=>!matched.has(f.name)), nFiles:own.length, emptyFolder: own.length===0,
-      nA, nE, nM:16-nA-nE, pct:pct(nA,16) };
+      other: own.filter(f=>!matched.has(f.name)), nFiles:own.length, emptyFolder: own.length===0 };
   });
   const key = u => [u.sem||"~", u.batch||"~", u.track||"~", u.course].join("|");
   units.sort((a,b)=> key(a).localeCompare(key(b), undefined, {numeric:true}));
@@ -550,12 +552,19 @@ function filtered(){
     (filt.track==="*" || (u.track||"")===filt.track) &&
     (!q || u.course.toLowerCase().includes(q) || u.path.toLowerCase().includes(q)));
 }
+// Counts over required items only; optional items still show in the per-item bars.
+function cnt(u){
+  const R = reqIds();
+  const a = R.filter(i=>u.items[i].status==="available").length;
+  const e = R.filter(i=>u.items[i].status==="empty").length;
+  return { a, e, m:R.length-a-e, pct:pct(a, R.length) };
+}
 function statsOf(units){
   const s = { n:units.length, a:0, e:0, m:0, uncl:0, per:{} };
   IDS.forEach(i=>s.per[i]={a:0,e:0});
-  units.forEach(u=>{ s.a+=u.nA; s.e+=u.nE; s.m+=u.nM; s.uncl+=u.other.length;
+  units.forEach(u=>{ const c=cnt(u); s.a+=c.a; s.e+=c.e; s.m+=c.m; s.uncl+=u.other.length;
     IDS.forEach(i=>{ const st=u.items[i].status; if(st==="available") s.per[i].a++; else if(st==="empty") s.per[i].e++; }); });
-  s.avg = units.length ? units.reduce((x,u)=>x+u.pct,0)/units.length : 0;
+  s.avg = units.length ? units.reduce((x,u)=>x+cnt(u).pct,0)/units.length : 0;
   return s;
 }
 
@@ -695,11 +704,13 @@ function renderResults(){
       <div class="f"><label for="f-sem">${esc(t("fSem"))}</label><select id="f-sem">${opts(uniq("sem"),filt.sem)}</select></div>
       <div class="f"><label for="f-track">${esc(t("fTrack"))}</label><select id="f-track">${opts(uniq("track"),filt.track)}</select></div>
       <div class="f grow"><label for="f-q">${esc(t("fSearch"))}</label><input type="search" id="f-q" value="${esc(filt.q)}"></div>
+      <div class="f"><label>&nbsp;</label><button class="btn-2" id="req-mode" type="button">${esc(reqMode==="custom"?t("reqToAll"):t("reqToCustom"))}</button></div>
     </div></div>
     <div id="res-body"></div>`;
   const cd = $("clear-demo"); if(cd) cd.addEventListener("click", ()=>{ report=null; pending=null; renderScan(); });
   ["batch","sem","track"].forEach(k=> $("f-"+k).addEventListener("change", e=>{ filt[k]=e.target.value; renderBody(); }));
   $("f-q").addEventListener("input", e=>{ filt.q=e.target.value; renderBody(); });
+  $("req-mode").addEventListener("click", ()=>{ reqMode = reqMode==="custom" ? "all" : "custom"; renderResults(); });
   renderBody();
 }
 
@@ -719,16 +730,16 @@ function renderBody(){
   let h = `<div class="tiles">
     <div class="tile brand"><div class="lbl">${esc(t("tCourses"))}</div><div class="val">${s.n}</div><div class="sub">${esc(t("tCoursesSub"))}</div></div>
     <div class="tile ${s.avg<25?"bad":s.avg<60?"empty":"good"}"><div class="lbl">${esc(t("tAvg"))}</div><div class="val">${s.avg.toFixed(1)}%</div><div class="sub">${esc(t("tAvgSub"))}</div></div>
-    <div class="tile good"><div class="lbl">${esc(t("tAvail"))}</div><div class="val">${s.a}</div><div class="sub">${esc(t("shown")(s.a, s.n*16))}</div></div>
+    <div class="tile good"><div class="lbl">${esc(t("tAvail"))}</div><div class="val">${s.a}</div><div class="sub">${esc(t("shown")(s.a, s.n*reqIds().length))}</div></div>
     <div class="tile empty"><div class="lbl">${esc(t("tEmpty"))}</div><div class="val">${s.e}</div><div class="sub">${esc(t("tEmptySub"))}</div></div>
-    <div class="tile bad"><div class="lbl">${esc(t("tMissing"))}</div><div class="val">${s.m}</div><div class="sub">${esc(t("shown")(s.m, s.n*16))}</div></div>
+    <div class="tile bad"><div class="lbl">${esc(t("tMissing"))}</div><div class="val">${s.m}</div><div class="sub">${esc(t("shown")(s.m, s.n*reqIds().length))}</div></div>
     <div class="tile"><div class="lbl">${esc(t("tUncl"))}</div><div class="val">${s.uncl}</div><div class="sub">${esc(t("tUnclSub"))}</div></div>
   </div>`;
 
   h += `<section class="block"><div class="block-h"><h2>${esc(t("itemsH"))}</h2></div><p class="desc">${esc(t("itemsD"))}</p><div class="card"><div class="item-bars">`;
   IDS.forEach(i=>{
     const a=s.per[i].a, e=s.per[i].e;
-    h += `<div class="ib"><div class="nm"><bdi>${i}. ${esc(itemName(i))}</bdi>${CHECKLIST[i].optional?`<span class="tag">${esc(t("optional"))}</span>`:""}${lang==="ar"?`<small>${esc(CHECKLIST[i].ar)}</small>`:""}</div>${stackBar(a,e,s.n)}<div class="v">${esc(t("nA")(a))} · ${esc(t("nE")(e))}</div></div>`;
+    h += `<div class="ib"><div class="nm"><bdi>${i}. ${esc(itemName(i))}</bdi>${isOpt(i)?`<span class="tag">${esc(t("optional"))}</span>`:""}${lang==="ar"?`<small>${esc(CHECKLIST[i].ar)}</small>`:""}</div>${stackBar(a,e,s.n)}<div class="v">${esc(t("nA")(a))} · ${esc(t("nE")(e))}</div></div>`;
   });
   h += `</div><div class="legend"><span><i style="background:var(--good)"></i>${esc(t("lgAvail"))}</span><span><i style="background:var(--empty)"></i>${esc(t("lgEmpty"))}</span><span><i style="background:var(--surface-3)"></i>${esc(t("lgMissing"))}</span></div></div></section>`;
 
@@ -746,10 +757,10 @@ function renderBody(){
     if(grp!==lastGrp){ h += `<tr class="grp"><td colspan="4"><bdi>${esc(grp)}</bdi></td></tr>`; lastGrp = grp; }
     const open = allOpen || openRows.has(u.dir);
     const counts = u.emptyFolder ? `<span class="pill neutral">${esc(t("emptyFolder"))}</span>`
-      : (u.nM===0 && u.nE===0) ? `<span class="pill good">${esc(t("allGood"))}</span>`
-      : `<div class="counts"><span class="pill good">${esc(t("nA")(u.nA))}</span>${u.nE?`<span class="pill empty">${esc(t("nE")(u.nE))}</span>`:""}<span class="pill bad">${esc(t("nM")(u.nM))}</span></div>`;
+      : (cnt(u).m===0 && cnt(u).e===0) ? `<span class="pill good">${esc(t("allGood"))}</span>`
+      : `<div class="counts"><span class="pill good">${esc(t("nA")(cnt(u).a))}</span>${cnt(u).e?`<span class="pill empty">${esc(t("nE")(cnt(u).e))}</span>`:""}<span class="pill bad">${esc(t("nM")(cnt(u).m))}</span></div>`;
     h += `<tr class="unit ${open?"open":""}" data-dir="${esc(u.dir)}" tabindex="0" aria-expanded="${open}"><td><span class="chev" aria-hidden="true">▸</span><bdi class="course-nm">${esc(u.course)}</bdi></td><td>${esc(u.track||"–")}</td><td>${counts}</td>
-      <td><div class="prog"><div class="prog-t"><span style="width:${u.nA/16*100}%;background:var(--good)"></span><span style="width:${u.nE/16*100}%;background:var(--empty)"></span></div><span class="prog-n">${u.nA}/16</span></div></td></tr>
+      <td><div class="prog"><div class="prog-t"><span style="width:${cnt(u).a/reqIds().length*100}%;background:var(--good)"></span><span style="width:${cnt(u).e/reqIds().length*100}%;background:var(--empty)"></span></div><span class="prog-n">${cnt(u).a}/${reqIds().length}</span></div></td></tr>
       <tr class="detail" data-dir="${esc(u.dir)}" ${open?"":"hidden"}><td colspan="4"><div class="detail-in">${open?detailHtml(u):""}</div></td></tr>`;
   });
   if(!units.length) h += `<tr><td colspan="4"><div class="empty-state">${esc(t("shown")(0, report.units.length))}</div></td></tr>`;
@@ -789,7 +800,7 @@ function detailHtml(u){
   h += `</div><div class="tbl-wrap"><table class="chk"><tbody>`;
   IDS.forEach(i=>{
     const it = u.items[i], g = GUIDE[i];
-    h += `<tr><td class="n">${i}</td><td class="nm">${esc(itemName(i))}${CHECKLIST[i].optional?`<span class="tag">${esc(t("optional"))}</span>`:""}${lang==="ar"?`<small>${esc(CHECKLIST[i].ar)}</small>`:""}</td><td class="st">${statusPill(it)}</td><td>`;
+    h += `<tr><td class="n">${i}</td><td class="nm">${esc(itemName(i))}${isOpt(i)?`<span class="tag">${esc(t("optional"))}</span>`:""}${lang==="ar"?`<small>${esc(CHECKLIST[i].ar)}</small>`:""}</td><td class="st">${statusPill(it)}</td><td>`;
     it.files.forEach(f=>{
       const k = fileKey(u,i,f);
       h += `<div class="file"><bdi class="fn">${esc(f.name)}</bdi><bdi class="muted">${esc(fmtBytes(f.size))}</bdi>${f.empty?`<span class="tag">${esc(t("lgEmpty"))}</span>`:""}${f.sharedFrom?`<span class="tag" title="${esc(t("sharedNote"))}">${esc(f.sharedFrom.split("/").pop())}</span>`:""}`;
@@ -875,9 +886,9 @@ async function exportExcel(){
   ];
   IDS.forEach(i=> sum.push([i+". "+itemName(i), s.per[i].a, s.per[i].e, s.n - s.per[i].a - s.per[i].e]));
   const mtx = [[t("fBatch"), t("fSem"), t("fTrack"), t("thCourse"), ...IDS.map(i=>i+". "+itemName(i)), t("lgAvail"), t("lgEmpty"), t("lgMissing"), t("tUncl")]];
-  units.forEach(u=> mtx.push([u.batch||"", u.sem||"", u.track||"", u.course, ...IDS.map(i=>stLabel(u.items[i].status)), u.nA, u.nE, u.nM, u.other.map(f=>f.name).join(", ")]));
+  units.forEach(u=> mtx.push([u.batch||"", u.sem||"", u.track||"", u.course, ...IDS.map(i=>stLabel(u.items[i].status)), cnt(u).a, cnt(u).e, cnt(u).m, u.other.map(f=>f.name).join(", ")]));
   const miss = [[t("fBatch"), t("fSem"), t("fTrack"), t("thCourse"), lang==="ar"?"البند":"Item", t("thStatus"), t("owner"), t("todo"), t("tpl")]];
-  units.forEach(u=> IDS.forEach(i=>{ const it=u.items[i]; if(it.status!=="available"){ const g=GUIDE[i]; miss.push([u.batch||"", u.sem||"", u.track||"", u.course, i+". "+itemName(i)+(CHECKLIST[i].optional?` (${t("optional")})`:""), stLabel(it.status), g.owner[lang], g.do[lang], g.tpl||t("noTpl")]); } }));
+  units.forEach(u=> IDS.forEach(i=>{ const it=u.items[i]; if(it.status!=="available" && !isOpt(i)){ const g=GUIDE[i]; miss.push([u.batch||"", u.sem||"", u.track||"", u.course, i+". "+itemName(i)+(isOpt(i)?` (${t("optional")})`:""), stLabel(it.status), g.owner[lang], g.do[lang], g.tpl||t("noTpl")]); } }));
   const wb = XLSX.utils.book_new();
   const add = (rows, name, widths)=>{ const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = widths.map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb, ws, name); };
   add(sum, t("xlSummary"), [42,18,14,14]);
@@ -909,7 +920,7 @@ async function sendOffice(){
     await officeSubmit(slug(report.college), {
       collegeName: report.college, submittedAt: report.at, totalUnits: s.n, avgPct: Number(s.avg.toFixed(1)),
       itemCount: Object.fromEntries(IDS.map(i=>[i, s.per[i].a])), emptyCount: Object.fromEntries(IDS.map(i=>[i, s.per[i].e])),
-      units: report.units.map(u=>({ name:u.course, path:u.path, batch:u.batch||"", sem:u.sem||"", track:u.track||"", nAvail:u.nA, nEmpty:u.nE, pct:u.pct,
+      units: report.units.map(u=>({ name:u.course, path:u.path, batch:u.batch||"", sem:u.sem||"", track:u.track||"", nAvail:cnt(u).a, nEmpty:cnt(u).e, pct:cnt(u).pct,
         items: Object.fromEntries(IDS.map(i=>[i, u.items[i].status])) }))
     });
     el.innerHTML = `<div class="status ok">${esc(t("sendOk"))}</div>`;
